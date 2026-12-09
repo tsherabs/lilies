@@ -206,6 +206,7 @@ surface(76,10,(u,v)=>{
   const a=u*TAU,r=.252+.012*sin(v*Math.PI);
   point([r*cos(a),-1.55+.12*v,r*sin(a)],[170,85,112],.76+.28*sin(v*Math.PI));
 });
+const bowStart=inks.length;
 // Pinched at the knot, each loop opens into a broad ribbon face and curls
 // back toward the tie. The two tails turn to show both sides of the satin.
 for(const side of [-1,1]){
@@ -261,6 +262,47 @@ function moveFlowers(seconds){
   });
 }
 const canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
+// Keep the moving highlight on the satin itself as the bouquet turns.
+const satin=new Map(),ribbonInks=new Uint32Array((colors.length-bowStart)*4);
+const ribbonLane=new Uint8Array(colors.length-bowStart),sheen=new Uint8Array(128);
+for(let j=bowStart;j<colors.length;j++){
+  const id=colors[j];
+  if(!satin.has(id)){
+    const [ch,color]=atlasEntries[id],rgb=color.match(/\d+/g).map(Number);
+    const levels=[id];
+    for(const amount of [.12,.24,.38]){
+      levels.push(atlasEntries.length);
+      atlasEntries.push([ch,'rgb('+mix(rgb,[255,220,216],amount).map(Math.round).join(',')+')']);
+    }
+    satin.set(id,levels);
+  }
+  ribbonInks.set(satin.get(id),(j-bowStart)*4);
+  const i=j*3;
+  ribbonLane[j-bowStart]=clamp(Math.round(62+xyz[i]*43+(xyz[i+1]+1.5)*34+xyz[i+2]*9),0,127);
+}
+const pollen=Array.from({length:22},(_,i)=>({
+  angle:i*2.39996,lane:.85+random()*.74,height:.78+random()*.64,
+  speed:.065+.035*random(),phase:random(),glyph:i%6===0?'+':'.'
+}));
+function drawPollen(front,c,s,cp,sp){
+  ctx.save();
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='bold '+Math.max(7,cellH*1.35)+'px monospace';
+  for(const mote of pollen){
+    const t=(flowerTime*mote.speed+mote.phase)%1,angle=mote.angle+.32*sin(t*4+mote.phase);
+    const r=mote.lane+.58*t,x=r*cos(angle),z=r*sin(angle);
+    const y=mote.height+1.06*t+.065*sin(t*8+angle);
+    const forward=z*c-x*s;
+    if((forward>0)!==front)continue;
+    const perspective=scale*zoom*10/(10-forward*cp-y*sp);
+    const px=cx+(x*c+z*s)*perspective,py=cy-(y*cp-forward*sp)*perspective;
+    const glow=sin(Math.PI*t)**1.5;
+    ctx.globalAlpha=glow*(front?.80:.46);
+    ctx.fillStyle=mote.glyph==='+'?'#ffddb5':'#f6c4cf';
+    ctx.fillText(mote.glyph,px,py);
+  }
+  ctx.restore();
+}
 const sprite=document.createElement('canvas'),tileW=16,tileH=24,atlasCols=128;
 sprite.width=tileW*atlasCols;sprite.height=tileH*Math.ceil(atlasEntries.length/atlasCols);
 const pen=sprite.getContext('2d');pen.font='bold 23px monospace';pen.textAlign='center';pen.textBaseline='middle';
@@ -307,6 +349,11 @@ function render(time){
   ctx.clearRect(0,0,width,height);
   depth.fill(-Infinity);grid.fill(-1);
   const c=cos(yaw),s=sin(yaw),cp=cos(pitch),sp=sin(pitch);
+  if(!reduceMotion){
+    drawPollen(false,c,s,cp,sp);
+    const band=63+73*sin(flowerTime*.46-.9);
+    for(let lane=0;lane<sheen.length;lane++)sheen[lane]=Math.round(3*Math.exp(-((lane-band)**2)/94));
+  }
   for(let i=0,j=0;i<xyz.length;i+=3,j++){
     const id=flowerId[j],fold=bloom[id],sway=swayWeight[j];
     const x=xyz[i]+fold*petalDelta[i]+sway*driftX[id];
@@ -317,12 +364,17 @@ function render(time){
     const col=Math.floor((cx+side*perspective)/cellW),row=Math.floor((cy-up*perspective)/cellH);
     if(col<0||row<0||col>=cols||row>=rows)continue;
     const index=row*cols+col;
-    if(d>depth[index]){depth[index]=d;grid[index]=colors[j]}
+    if(d>depth[index]){
+      depth[index]=d;
+      const ribbon=j-bowStart;
+      grid[index]=ribbon<0?colors[j]:ribbonInks[ribbon*4+sheen[ribbonLane[ribbon]]];
+    }
   }
   for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
     const id=grid[row*cols+col];if(id<0)continue;
     ctx.drawImage(sprite,id%atlasCols*tileW,Math.floor(id/atlasCols)*tileH,tileW,tileH,col*cellW,row*cellH,cellW*1.02,cellH);
   }
+  if(!reduceMotion)drawPollen(true,c,s,cp,sp);
   if(turning){pending=true;requestAnimationFrame(render)}
 }
 function setRotation(enabled){
