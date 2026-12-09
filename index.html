@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#100d12">
+<meta name="description" content="Turn a hand-tied bouquet of pink stargazer lilies and garden roses, sculpted entirely from ASCII characters.">
+<title>Stargazer · An ASCII bouquet</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#100d12;color:#fbeced}
+body{font-family:system-ui,sans-serif}
+main{position:relative;height:100%;height:100svh;min-height:310px;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#281722 0%,#171017 40%,#100d12 74%)}
+canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none;outline-offset:-6px}
+canvas:active{cursor:grabbing}
+:focus-visible{outline:2px solid #ffb8d2}
+footer{position:absolute;inset:auto max(22px,4vw) max(18px,3.5vh);display:flex;align-items:flex-end;justify-content:space-between;gap:16px;pointer-events:none}
+h1{font:italic 400 clamp(36px,5vw,76px)/1 Georgia,serif;letter-spacing:-.065em;margin:0 0 .15em}
+p{margin:0;color:#d2b9c3;font-size:14px}
+.controls{display:flex;align-items:center;gap:3px;border:1px solid #59434e;border-radius:25px;padding:2px;background:#1e161dec;pointer-events:auto}
+button{font:17px system-ui;color:#f6e9ef;background:transparent;border:none;border-radius:24px;cursor:pointer;min-width:44px;min-height:44px}
+button:hover{background:#49303e}button[aria-pressed=true]{background:#553746}
+#spin{font-size:14px;padding:0 14px}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:600px){footer{inset:auto 0 max(14px,env(safe-area-inset-bottom));flex-direction:column;align-items:center;text-align:center;gap:12px} h1{font-size:38px}}
+@media(max-height:490px) and (orientation:landscape){footer{inset:auto 14px 10px;flex-direction:row;text-align:left}h1{font-size:28px}p{font-size:12px}}
+</style></head>
+<body><main>
+<canvas id="view" tabindex="0" aria-label="Interactive three-dimensional ASCII bouquet of pink stargazer lilies, roses, baby's breath and eucalyptus in a rose-colored ribbon" aria-describedby="keys">An interactive ASCII bouquet of pink lilies and roses.</canvas>
+<footer><div><h1>Stargazer</h1><p id="hint">Drag to turn · Scroll to zoom</p></div>
+<div class="controls" role="group" aria-label="Bouquet controls">
+<button id="out" title="Zoom out" aria-label="Zoom out">−</button><button id="in" title="Zoom in" aria-label="Zoom in">+</button><button id="spin" aria-pressed="false">Auto-turn</button><button id="reset" title="Reset view" aria-label="Reset view">↺</button>
+</div></footer><span id="keys" class="sr">Use the arrow keys to turn, plus and minus to zoom, and Home to reset.</span>
+<noscript>This bouquet needs JavaScript to turn and zoom.</noscript></main>
+<script>
+'use strict';
+const TAU=Math.PI*2, sin=Math.sin, cos=Math.cos;
+const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const unit=v=>{const m=Math.hypot(...v);return v.map(k=>k/m)};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+let seed=29866;
+function random(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+const coordinates=[],inks=[],atlasEntries=[],colorIndex=new Map();
+const alphabet='.:+irsvxnoahkO%#@';
+function point(p,color,light=1,glyph){
+  const rgb=color.map(c=>clamp(Math.round(c*light/8)*8,0,255));
+  const l=(rgb[0]*.32+rgb[1]*.54+rgb[2]*.14)/255;
+  const ch=glyph||alphabet[clamp(Math.floor(3+12*l+2*random()),0,alphabet.length-1)];
+  const key=rgb.join(',')+ch;
+  if(!colorIndex.has(key)){colorIndex.set(key,atlasEntries.length);atlasEntries.push([ch,'rgb('+rgb.join(',')+')'])}
+  coordinates.push(...p);inks.push(colorIndex.get(key));
+}
+function frame(origin,normal,roll=0){
+  const n=unit(normal),r=unit(cross([0,1,0],n)),up=cross(n,r);
+  return (x,y,z)=>{const a=x*cos(roll)-y*sin(roll),b=x*sin(roll)+y*cos(roll);
+    return origin.map((v,i)=>v+r[i]*a+up[i]*b+n[i]*z)};
+}
+function surface(n,m,fn){for(let i=0;i<=n;i++)for(let j=0;j<=m;j++)fn(i/n,j/m)}
+function stem(a,b,r=.022,color=[102,144,87]){
+  for(let i=0;i<=55;i++){let p=mix(a,b,i/55);for(let j=0;j<6;j++){let t=TAU*j/6;point([p[0]+r*cos(t),p[1],p[2]+r*sin(t)],color,.83+.16*cos(t),'|')}}
+}
+function head(center,normal,size,roll,kind){
+  const place=frame(center,normal,roll);
+  stem([center[0]*.09,-1.72,center[2]*.09],center);
+  if(kind==='rose'){
+    for(let k=0;k<18;k++){
+      const age=k/17,angle=k*2.39996,r=size*(.13+.72*age),width=.97-.24*age;
+      surface(22,16,(u,v)=>{
+        const across=u*2-1,a=angle+across*width,lip=v**3;
+        const radius=r*(.64+.36*v)+size*(.11*lip-.11*across*across);
+        const z=size*(.07+.63*(1-age)+v*(.38+.22*age)-.23*across*across+.04*sin(a*3));
+        const col=mix([118+40*age,23+14*age,58+16*age],[255,153+37*age,179+26*age],.16+.78*lip);
+        point(place(radius*cos(a),radius*sin(a),z),col,.88+.13*cos(a-.7));
+      });
+    }
+    return;
+  }
+  const cream=kind==='ivory';
+  for(let k=0;k<6;k++){
+    const a=k*TAU/6+.08*sin(k*9),length=size*(k%2?.91:1.05),w=size*(k%2?.25:.285);
+    surface(46,25,(t,v)=>{
+      const s=2*v-1,profile=Math.pow(Math.max(0,sin(Math.PI*t)),.79);
+      const along=length*(.04+t),across=w*profile*s;
+      const depth=size*(.45*sin(t*Math.PI*.91)+.11*t-.22*t**4+.10*s*s*profile+.025*sin(t*14+k)*s*s);
+      const edge=clamp((Math.abs(s)-.63)*2.8+.15*t,0,1);
+      const base=cream?[221,181,154]:[169+36*t,23+29*t,81+20*t];
+      const col=mix(base,cream?[255,246,213]:[255,211,217],edge);
+      const freckle=t>.17&&t<.72&&random()<.065*(1-edge);
+      point(place(along*cos(a)-across*sin(a),along*sin(a)+across*cos(a),depth),
+        freckle?[117,45,64]:col,.81+.18*t+.12*(1-Math.abs(s))+.05*sin(s*12));
+    });
+  }
+  for(let k=0;k<6;k++){
+    const a=k*TAU/6+.3, end=size*(.28+.07*sin(k));
+    for(let j=0;j<32;j++){const t=j/31;point(place(end*t*cos(a),end*t*sin(a),size*(.10+.57*t)),[194,198,111],1,'/')}
+    surface(9,5,(u,v)=>{const t=TAU*u,rad=sin(Math.PI*v)*size*.027;
+      point(place((end+(v-.5)*size*.13)*cos(a)-rad*sin(a)*cos(t),(end+(v-.5)*size*.13)*sin(a)+rad*cos(a)*cos(t),size*.68+rad*sin(t)),[253,183,99],.86+.14*cos(t),'*')});
+  }
+}
+function leaf(a,b,width,color){
+  const dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz)||1;
+  surface(28,12,(t,v)=>{const s=v*2-1,p=mix(a,b,t),bend=sin(t*Math.PI);
+    const w=width*bend**.79*s;p[0]+=w*dz/len;p[2]-=w*dx/len;p[1]+=.12*bend+.05*Math.abs(s);
+    point(p,color,.76+.21*(1-s)/2+.17*(1-Math.abs(s)),Math.abs(s)<.11?'/':undefined)});
+}
+for(let k=0;k<12;k++){
+  const a=k*2.39996,rad=1.24+.18*sin(k),top=1.08+1.17*random();
+  const tip=[rad*cos(a),top,rad*sin(a)],start=[.22*cos(a),-.55,.22*sin(a)];
+  stem(start,tip,.016);
+  for(let j=0;j<6;j++){
+    const t=.2+.13*j,p=mix(start,tip,t);
+    for(const side of [-1,1]){
+      const angle=a+side*(.95+.22*random()),s=.26+.2*(1-t);
+      leaf(p,[p[0]+s*cos(angle),p[1]+.23,p[2]+s*sin(angle)],.085,[111,159,120]);
+    }
+  }
+}
+head([.50,1.10,-.97],[.26,.53,-1],.76,.2,'lily');
+head([-.74,.78,-.83],[-.64,.45,-1],.55,-.2,'rose');
+head([-.94,1.48,.08],[-.88,.48,.45],.60,.15,'ivory');
+head([.91,.66,-.27],[.93,.26,-.24],.55,0,'rose');
+head([-.39,1.79,-.4],[-.3,.89,-.25],.55,.2,'rose');
+head([.44,1.49,.16],[.33,.35,1],.91,.14,'lily');
+head([-.80,.70,.50],[-.43,.31,1],.90,-.34,'lily');
+head([-.36,1.39,.48],[-.07,.52,1],.50,.5,'rose');
+head([.78,.37,.46],[.66,.16,1],.72,-.31,'lily');
+head([.02,.40,.81],[-.04,.13,1],.50,.15,'rose');
+for(let k=0;k<10;k++){
+  const a=.12+k*TAU/10,base=[.78*cos(a),-.04,.78*sin(a)],y=.48+.66*random();
+  for(let j=0;j<12;j++){
+    const r=1.28+.23*random(),d=a+.32*(random()-.5),p=[r*cos(d),y+.35*(random()-.5),r*sin(d)];
+    stem(base,p,.005,[119,148,99]);
+    for(let b=0;b<5;b++){
+      const f=TAU*b/5;
+      for(let m=0;m<12;m++){let t=random()*TAU;
+        point([p[0]+.037*cos(f)+.019*cos(t),p[1]+.034*sin(f)+.018*sin(t),p[2]+.025*random()],[255,244,214],.82+.18*random(),b%2?'o':'*')}
+    }
+  }
+}
+// Three overlapping folded sheets rise above the knot and flare around the stems.
+for(let k=0;k<3;k++){
+  const mid=k*TAU/3+.9;
+  surface(120,80,(u,t)=>{
+    const s=2*u-1,a=mid+s*1.39+.24*(1-t),fold=.1*cos(s*8+.6);
+    const top=-.05+.61*Math.abs(s)**1.7+.20*(1-cos(a));
+    const r=.19+(1.23+fold)*t+.035*k;
+    const bright=.68+.16*cos(a-1.1)+.10*cos(s*8+.7)+.12*t;
+    point([r*cos(a),-1.56+t*(top+1.56),r*sin(a)],t>.98?[246,180,183]:[211,144,158],bright);
+  });
+}
+surface(100,40,(u,t)=>{
+  const a=u*TAU,r=.18+.29*t+.027*cos(a*7);
+  point([r*cos(a),-1.5-.75*t+.08*t*cos(a*4),r*sin(a)],[206,138,151],.73+.18*cos(a)+.10*cos(a*7));
+});
+// Ribbon loops and free tails are curved strips with a satin highlight.
+for(const s of [-1,1]){
+  surface(65,14,(t,v)=>{
+    const a=t*TAU,w=v-.5;
+    point([s*(.11+.40*(1-cos(a))),-1.49+.17*sin(a)+.12*(1-cos(a))+w*.16,.30+.18*sin(a)+w*.08],
+      [240,158,181],.59+.34*sin(Math.PI*v)+.11*cos(a));
+  });
+  surface(65,17,(t,v)=>{const w=v-.5;
+    point([s*(.08+.41*t+.09*sin(t*7))+w*.18,-1.55-(s>0?.85:1.06)*t+.09*w*t,.28+.23*sin(t*5)+.1*t],
+      [241,160,180],.66+.31*sin(v*Math.PI)+.12*cos(t*7))});
+}
+surface(28,15,(u,v)=>{const a=TAU*u,b=Math.PI*v;
+  point([.155*cos(a)*sin(b),-1.48+.13*cos(b),.32+.12*sin(a)*sin(b)],[235,153,172],.75+.23*sin(b))});
+const xyz=new Float32Array(coordinates),colors=new Uint32Array(inks);
+coordinates.length=0;inks.length=0;
+const canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
+const sprite=document.createElement('canvas'),tileW=16,tileH=24,atlasCols=128;
+sprite.width=tileW*atlasCols;sprite.height=tileH*Math.ceil(atlasEntries.length/atlasCols);
+const pen=sprite.getContext('2d');pen.font='bold 23px monospace';pen.textAlign='center';pen.textBaseline='middle';
+atlasEntries.forEach(([ch,color],i)=>{
+  pen.fillStyle=color;pen.fillText(ch,(i%atlasCols+.5)*tileW,(Math.floor(i/atlasCols)+.52)*tileH);
+});
+let width,height,cx,cy,scale,cellW,cellH,cols,rows,depth,grid;
+let yaw=0,pitch=.055,zoom=1,spin=false,dirty=true,lastFrame=0;
+let pending=false;
+function invalidate(){dirty=true;if(!pending){pending=true;requestAnimationFrame(render)}}
+function resize(){
+  width=canvas.clientWidth;height=canvas.clientHeight;
+  const ratio=Math.min(2,devicePixelRatio||1);
+  canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);
+  const footer=document.querySelector('footer').getBoundingClientRect();
+  const mobile=width<=600&&height>width;
+  const room=mobile?footer.top-12:height-(height<490?45:50);
+  scale=Math.min(width/(mobile?4.25:5.15),room/5.92);
+  cx=width*.5;cy=(mobile?room:height-(height<490?30:18))*.5;
+  cellW=clamp(scale*.026,2.25,4.75);cellH=cellW*1.55;
+  cols=Math.ceil(width/cellW);rows=Math.ceil(height/cellH);
+  depth=new Float32Array(cols*rows);grid=new Int32Array(cols*rows);invalidate();
+}
+function render(time){
+  pending=false;
+  if(spin&&!document.hidden){yaw+=(Math.min(time-lastFrame,55)/1000)*.19;dirty=true}
+  lastFrame=time;
+  if(!dirty)return;
+  dirty=false;
+  ctx.clearRect(0,0,width,height);
+  depth.fill(-Infinity);grid.fill(-1);
+  const c=cos(yaw),s=sin(yaw),cp=cos(pitch),sp=sin(pitch);
+  for(let i=0,j=0;i<xyz.length;i+=3,j++){
+    const x=xyz[i],y=xyz[i+1],z=xyz[i+2],side=x*c+z*s,forward=z*c-x*s;
+    const up=y*cp-forward*sp,d=forward*cp+y*sp,perspective=scale*zoom*10/(10-d);
+    const col=Math.floor((cx+side*perspective)/cellW),row=Math.floor((cy-up*perspective)/cellH);
+    if(col<0||row<0||col>=cols||row>=rows)continue;
+    const index=row*cols+col;
+    if(d>depth[index]){depth[index]=d;grid[index]=colors[j]}
+  }
+  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+    const id=grid[row*cols+col];if(id<0)continue;
+    ctx.drawImage(sprite,id%atlasCols*tileW,Math.floor(id/atlasCols)*tileH,tileW,tileH,col*cellW,row*cellH,cellW*1.02,cellH);
+  }
+  if(spin&&!document.hidden){pending=true;requestAnimationFrame(render)}
+}
+function autoTurn(enabled){spin=enabled;document.getElementById('spin').setAttribute('aria-pressed',String(spin));lastFrame=performance.now();invalidate()}
+function magnify(factor){zoom=clamp(zoom*factor,.55,2.5);invalidate()}
+function reset(){yaw=0;pitch=.055;zoom=1;autoTurn(false)}
+document.getElementById('spin').onclick=()=>autoTurn(!spin);
+document.getElementById('in').onclick=()=>magnify(1.18);
+document.getElementById('out').onclick=()=>magnify(1/1.18);
+document.getElementById('reset').onclick=reset;
+const pointers=new Map();
+function distance(){const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+canvas.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;
+  canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});autoTurn(false);
+});
+canvas.addEventListener('pointermove',e=>{
+  const old=pointers.get(e.pointerId);if(!old)return;
+  const prev=pointers.size===2?distance():0;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(prev>2&&pointers.size===2)magnify(distance()/prev);
+  else if(pointers.size===1){yaw+=(e.clientX-old.x)*.009;pitch=clamp(pitch+(e.clientY-old.y)*.007,-1.4,1.4);invalidate()}
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>pointers.delete(e.pointerId));
+canvas.addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(-clamp(e.deltaY*(e.deltaMode===1?16:1),-150,150)*.002))},{passive:false});
+canvas.addEventListener('keydown',e=>{
+  switch(e.key){
+    case 'ArrowRight':yaw+=.13;break;case 'ArrowLeft':yaw-=.13;break;
+    case 'ArrowUp':pitch=clamp(pitch+.1,-1.4,1.4);break;case 'ArrowDown':pitch=clamp(pitch-.1,-1.4,1.4);break;
+    case '+':case '=':magnify(1.15);break;case '-':magnify(1/1.15);break;case 'Home':reset();break;default:return;
+  }e.preventDefault();autoTurn(false);
+});
+if(matchMedia('(pointer:coarse)').matches)document.getElementById('hint').textContent='Drag to turn · Pinch to zoom';
+new ResizeObserver(resize).observe(canvas);document.addEventListener('visibilitychange',()=>{lastFrame=performance.now();invalidate()});resize();
+</script></body></html>
