@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#100d12;color:#fbeced}
 body{font-family:system-ui,sans-serif}
-main{position:relative;height:100%;height:100svh;min-height:310px;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#281722 0%,#171017 40%,#100d12 74%)}
+main{position:relative;height:100%;height:100svh;min-height:310px;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#291821 0%,#171018 40%,#0b090e 78%)}
 canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none;outline-offset:-6px}
 canvas:active{cursor:grabbing}
 :focus-visible{outline:2px solid #ffb8d2}
@@ -64,14 +64,22 @@ function head(center,normal,size,roll,kind){
   const place=frame(center,normal,roll);
   stem([center[0]*.09,-1.72,center[2]*.09],center);
   if(kind==='rose'){
-    for(let k=0;k<18;k++){
-      const age=k/17,angle=k*2.39996,r=size*(.13+.72*age),width=.97-.24*age;
-      surface(22,16,(u,v)=>{
-        const across=u*2-1,a=angle+across*width,lip=v**3;
-        const radius=r*(.64+.36*v)+size*(.11*lip-.11*across*across);
-        const z=size*(.07+.63*(1-age)+v*(.38+.22*age)-.23*across*across+.04*sin(a*3));
-        const col=mix([118+40*age,23+14*age,58+16*age],[255,153+37*age,179+26*age],.16+.78*lip);
-        point(place(radius*cos(a),radius*sin(a),z),col,.88+.13*cos(a-.7));
+    // Each petal cups the previous one. Its rolled lip catches the light,
+    // while the burgundy fold below it separates the overlapping layers.
+    for(let k=0;k<16;k++){
+      const age=k/15,angle=k*2.39996+roll,r=.09+.83*age;
+      const halfArc=1.66-.77*age;
+      surface(38,22,(u,v)=>{
+        const side=2*u-1,arch=1-side*side;
+        const a=angle+side*halfArc+.29*(1-v);
+        const curl=v**3, radius=size*(r*(.57+.43*v)+.066*side+.085*arch*curl);
+        const height=size*(.04+.38*(1-age)+(.18+.30*arch)*v+.09*side-.07*curl);
+        const blush=.22+.42*v+.13*arch+.13*age;
+        const face=mix([108,12,49],[255,134,166],blush);
+        const lip=clamp((v-.74)/.26,0,1)**1.4;
+        const col=mix(face,[255,176+35*age,195+26*age],lip);
+        point(place(radius*cos(a),radius*sin(a),height),col,.96+.09*cos(a-.8),
+          v>.94?'@':undefined);
       });
     }
     return;
@@ -79,16 +87,17 @@ function head(center,normal,size,roll,kind){
   const cream=kind==='ivory';
   for(let k=0;k<6;k++){
     const a=k*TAU/6+.08*sin(k*9),length=size*(k%2?.91:1.05),w=size*(k%2?.25:.285);
-    surface(46,25,(t,v)=>{
+    surface(54,32,(t,v)=>{
       const s=2*v-1,profile=Math.pow(Math.max(0,sin(Math.PI*t)),.79);
       const along=length*(.04+t),across=w*profile*s;
       const depth=size*(.45*sin(t*Math.PI*.91)+.11*t-.22*t**4+.10*s*s*profile+.025*sin(t*14+k)*s*s);
-      const edge=clamp((Math.abs(s)-.63)*2.8+.15*t,0,1);
-      const base=cream?[221,181,154]:[169+36*t,23+29*t,81+20*t];
-      const col=mix(base,cream?[255,246,213]:[255,211,217],edge);
+      const edge=clamp((Math.abs(s)-.61)*2.9+.30*t**4,0,1);
+      const stripe=Math.exp(-s*s*12);
+      const base=cream?[224,190,161]:[243-46*stripe,62+47*t-35*stripe,133+27*t-40*stripe];
+      const col=mix(base,cream?[255,246,213]:[255,232,230],edge);
       const freckle=t>.17&&t<.72&&random()<.065*(1-edge);
       point(place(along*cos(a)-across*sin(a),along*sin(a)+across*cos(a),depth),
-        freckle?[117,45,64]:col,.81+.18*t+.12*(1-Math.abs(s))+.05*sin(s*12));
+        freckle?[142,32,74]:col,.97+.06*t+.045*cos(s*12),edge>.89?'@':undefined);
     });
   }
   for(let k=0;k<6;k++){
@@ -105,7 +114,7 @@ function leaf(a,b,width,color){
     point(p,color,.76+.21*(1-s)/2+.17*(1-Math.abs(s)),Math.abs(s)<.11?'/':undefined)});
 }
 for(let k=0;k<12;k++){
-  const a=k*2.39996,rad=1.24+.18*sin(k),top=1.08+1.17*random();
+  const a=k*2.39996,rad=1.24+.18*sin(k),top=1.00+.94*random();
   const tip=[rad*cos(a),top,rad*sin(a)],start=[.22*cos(a),-.55,.22*sin(a)];
   stem(start,tip,.016);
   for(let j=0;j<6;j++){
@@ -121,11 +130,11 @@ head([-.74,.78,-.83],[-.64,.45,-1],.55,-.2,'rose');
 head([-.94,1.48,.08],[-.88,.48,.45],.60,.15,'ivory');
 head([.91,.66,-.27],[.93,.26,-.24],.55,0,'rose');
 head([-.39,1.79,-.4],[-.3,.89,-.25],.55,.2,'rose');
-head([.44,1.49,.16],[.33,.35,1],.91,.14,'lily');
-head([-.80,.70,.50],[-.43,.31,1],.90,-.34,'lily');
-head([-.36,1.39,.48],[-.07,.52,1],.50,.5,'rose');
-head([.78,.37,.46],[.66,.16,1],.72,-.31,'lily');
-head([.02,.40,.81],[-.04,.13,1],.50,.15,'rose');
+head([.56,1.47,.38],[.23,.30,1],1.00,.43,'lily');
+head([-.99,.68,.57],[-.38,.33,1],.97,-.34,'lily');
+head([-.51,1.54,.80],[-.10,.36,1],.57,.5,'rose');
+head([1.03,.40,.51],[.50,.24,1],.86,-.31,'lily');
+head([.04,.42,1.10],[-.04,.20,1],.61,.15,'rose');
 for(let k=0;k<10;k++){
   const a=.12+k*TAU/10,base=[.78*cos(a),-.04,.78*sin(a)],y=.48+.66*random();
   for(let j=0;j<12;j++){
@@ -143,7 +152,7 @@ for(let k=0;k<3;k++){
   const mid=k*TAU/3+.9;
   surface(120,80,(u,t)=>{
     const s=2*u-1,a=mid+s*1.39+.24*(1-t),fold=.1*cos(s*8+.6);
-    const top=-.05+.61*Math.abs(s)**1.7+.20*(1-cos(a));
+    const top=-.18+.58*Math.abs(s)**1.7+.20*(1-cos(a))-.22*sin(a);
     const r=.19+(1.23+fold)*t+.035*k;
     const bright=.68+.16*cos(a-1.1)+.10*cos(s*8+.7)+.12*t;
     point([r*cos(a),-1.56+t*(top+1.56),r*sin(a)],t>.98?[246,180,183]:[211,144,158],bright);
@@ -173,22 +182,42 @@ const sprite=document.createElement('canvas'),tileW=16,tileH=24,atlasCols=128;
 sprite.width=tileW*atlasCols;sprite.height=tileH*Math.ceil(atlasEntries.length/atlasCols);
 const pen=sprite.getContext('2d');pen.font='bold 23px monospace';pen.textAlign='center';pen.textBaseline='middle';
 atlasEntries.forEach(([ch,color],i)=>{
-  pen.fillStyle=color;pen.fillText(ch,(i%atlasCols+.5)*tileW,(Math.floor(i/atlasCols)+.52)*tileH);
+  const x=i%atlasCols*tileW,y=Math.floor(i/atlasCols)*tileH;
+  pen.fillStyle=color;
+  // A veil of petal color between glyphs keeps fine shading visible on phones.
+  pen.globalAlpha=.22;pen.fillRect(x,y,tileW,tileH);pen.globalAlpha=1;
+  pen.fillText(ch,x+tileW*.5,y+tileH*.52);
+  pen.strokeStyle=color;pen.lineWidth=.85;pen.strokeText(ch,x+tileW*.5,y+tileH*.52);
 });
 let width,height,cx,cy,scale,cellW,cellH,cols,rows,depth,grid;
 let yaw=0,pitch=.055,zoom=1,spin=false,dirty=true,lastFrame=0;
 let pending=false;
 function invalidate(){dirty=true;if(!pending){pending=true;requestAnimationFrame(render)}}
+// Fit the initial perspective silhouette, including the bow, to each viewport.
+function frontBounds(){
+  const bounds={left:Infinity,right:-Infinity,top:-Infinity,bottom:Infinity};
+  const cp=cos(.055),sp=sin(.055);
+  for(let i=0;i<xyz.length;i+=3){
+    const y=xyz[i+1],z=xyz[i+2],projection=10/(10-z*cp-y*sp);
+    const x=xyz[i]*projection,up=(y*cp-z*sp)*projection;
+    bounds.left=Math.min(bounds.left,x);bounds.right=Math.max(bounds.right,x);
+    bounds.bottom=Math.min(bounds.bottom,up);bounds.top=Math.max(bounds.top,up);
+  }
+  return bounds;
+}
+const silhouette=frontBounds();
 function resize(){
   width=canvas.clientWidth;height=canvas.clientHeight;
   const ratio=Math.min(2,devicePixelRatio||1);
   canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);
   const footer=document.querySelector('footer').getBoundingClientRect();
-  const mobile=width<=600&&height>width;
-  const room=mobile?footer.top-12:height-(height<490?45:50);
-  scale=Math.min(width/(mobile?4.25:5.15),room/5.92);
-  cx=width*.5;cy=(mobile?room:height-(height<490?30:18))*.5;
-  cellW=clamp(scale*.026,2.25,4.75);cellH=cellW*1.55;
+  const stacked=width<=600&&!(height<=490&&width>height);
+  const room=stacked?footer.top-10:height;
+  const pad=Math.min(width,room)*.027;
+  const {left,right,top,bottom}=silhouette;
+  scale=Math.min((width-2*pad)/(right-left),(room-2*pad)/(top-bottom));
+  cx=width*.5-(left+right)*scale*.5;cy=room*.5+(top+bottom)*scale*.5;
+  cellW=clamp(scale*.020,1.85,4.5);cellH=cellW*1.55;
   cols=Math.ceil(width/cellW);rows=Math.ceil(height/cellH);
   depth=new Float32Array(cols*rows);grid=new Int32Array(cols*rows);invalidate();
 }
