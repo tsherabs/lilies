@@ -61,14 +61,14 @@ main.waiting footer{visibility:hidden}
 <body><main class="waiting">
 <div class="memories" aria-hidden="true">
 <img class="memory show" src="memory-01.webp" alt="" style="--focus:52%;--mobile-focus:56%" decoding="async">
-<video class="memory" data-src="film-01.mp4?v=2" data-poster="film-01.webp" muted playsinline preload="none" style="--focus:53%;--mobile-focus:53%"></video>
+<video class="memory" data-src="film-01.mp4?v=3" data-poster="film-01.webp?v=3" muted playsinline preload="none" style="--focus:53%;--mobile-focus:53%"></video>
 <img class="memory" data-src="memory-03.webp" alt="" style="--focus:50%;--mobile-focus:45%" decoding="async">
-<video class="memory" data-src="film-03.mp4?v=2" data-poster="film-03.webp" muted playsinline preload="none" style="--focus:50%;--mobile-focus:50%"></video>
+<video class="memory" data-src="film-03.mp4?v=3" data-poster="film-03.webp?v=3" muted playsinline preload="none" style="--focus:50%;--mobile-focus:50%"></video>
 <img class="memory" data-src="memory-05.webp" alt="" style="--focus:46%;--mobile-focus:38%" decoding="async">
 <img class="memory" data-src="memory-08.webp" alt="" style="--focus:57%;--mobile-focus:55%" decoding="async">
-<video class="memory" data-src="film-02.mp4?v=2" data-poster="film-02.webp" muted playsinline preload="none" style="--focus:54%;--mobile-focus:54%"></video>
+<video class="memory" data-src="film-02.mp4?v=3" data-poster="film-02.webp?v=3" muted playsinline preload="none" style="--focus:54%;--mobile-focus:54%"></video>
 <img class="memory" data-src="memory-06.webp" alt="" style="--focus:56%;--mobile-focus:59%" decoding="async">
-<video class="memory" data-src="film-04.mp4?v=2" data-poster="film-04.webp" muted playsinline preload="none" style="--focus:48%;--mobile-focus:48%"></video>
+<video class="memory" data-src="film-04.mp4?v=3" data-poster="film-04.webp?v=3" muted playsinline preload="none" style="--focus:48%;--mobile-focus:48%"></video>
 </div>
 <canvas inert id="view" tabindex="0" aria-label="Interactive three-dimensional ASCII bouquet of pink stargazer lilies, roses, baby's breath and eucalyptus in a rose-colored ribbon" aria-describedby="keys">An interactive ASCII bouquet of pink lilies and roses.</canvas>
 <header class="dedication">
@@ -524,7 +524,7 @@ new ResizeObserver(resize).observe(canvas);document.addEventListener('visibility
         if(!response.ok)throw new Error('Video unavailable');
         return response.blob();
       }).then(blob=>{
-        // All four clips together are about 2 MB. Reuse them on later passes.
+        // Reuse the prepared clips on later passes.
         slide.src=URL.createObjectURL(blob);
         slide.preload='auto';
         slide.load();
