@@ -47,15 +47,17 @@ canvas{position:relative}
 .dedication{position:absolute;top:max(18px,4vh,env(safe-area-inset-top));left:max(20px,4vw);pointer-events:none}
 .dedication::before{content:"";position:absolute;z-index:0;inset:-50% -17% -52% -40%;background:radial-gradient(ellipse,rgba(35,14,27,.62),transparent 70%);pointer-events:none}
 .dedication h1{position:relative;margin:0;color:#fff0e9;font:700 clamp(43px,6vw,84px)/1.06 Tangerine,"Snell Roundhand",cursive;text-shadow:0 2px 5px #41202b,0 0 18px #602c47}
-.song{position:relative;width:max-content;margin-top:5px;pointer-events:auto}
-.song summary{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 13px;list-style:none;border:1px solid #d0a8b15e;border-radius:24px;background:#271923df;color:#fae4df;font-size:13px;cursor:pointer}
-.song summary::-webkit-details-marker{display:none}
-.song-panel{position:absolute;top:calc(100% + 5px);left:0;width:min(320px,88vw);padding:6px;background:#211820;border-radius:16px;box-shadow:0 5px 18px #160d1799}
-.song-panel iframe{display:block;width:100%;height:116px;border:0;border-radius:11px}
-.song-panel a{display:inline-block;padding:5px 9px;color:#f7d5db;font-size:12px;text-underline-offset:3px}
+#open-bouquet,.song-link{position:relative;pointer-events:auto}
+#open-bouquet{margin-top:19px;padding:10px 26px;border:1px solid #e9bcc0;background:#f7dbdb;color:#492332;font:500 16px/1.4 system-ui;box-shadow:0 5px 28px #13091055}
+#open-bouquet:hover{background:#ffe8e5}
+.song-link{display:inline-flex;align-items:center;gap:.45em;min-height:44px;margin-top:4px;padding:0 13px;border-radius:24px;background:#281822d9;color:#f6d9df;font-size:13px;text-decoration:none}
+main.waiting .dedication{inset:0;z-index:2;display:grid;align-content:center;justify-items:center;text-align:center;pointer-events:auto;background:linear-gradient(145deg,#261320bc,#1a0e19ce);backdrop-filter:blur(5px)}
+main.waiting .dedication::before{display:none}
+main.waiting .song-link{display:none}
+main.waiting footer{visibility:hidden}
 @media(max-height:490px){.dedication{top:9px}.dedication h1{font-size:43px}}
 </style></head>
-<body><main>
+<body><main class="waiting">
 <div class="memories" aria-hidden="true">
 <img class="memory show" src="memory-01.webp" alt="" style="--focus:52%;--mobile-focus:56%" decoding="async">
 <video class="memory" src="film-01.mp4" poster="film-01.webp" muted playsinline preload="none" style="--focus:53%;--mobile-focus:53%"></video>
@@ -67,16 +69,13 @@ canvas{position:relative}
 <img class="memory" src="memory-06.webp" alt="" style="--focus:56%;--mobile-focus:59%" decoding="async">
 <video class="memory" src="film-04.mp4" poster="film-04.webp" muted playsinline preload="none" style="--focus:48%;--mobile-focus:48%"></video>
 </div>
-<canvas id="view" tabindex="0" aria-label="Interactive three-dimensional ASCII bouquet of pink stargazer lilies, roses, baby's breath and eucalyptus in a rose-colored ribbon" aria-describedby="keys">An interactive ASCII bouquet of pink lilies and roses.</canvas>
+<canvas inert id="view" tabindex="0" aria-label="Interactive three-dimensional ASCII bouquet of pink stargazer lilies, roses, baby's breath and eucalyptus in a rose-colored ribbon" aria-describedby="keys">An interactive ASCII bouquet of pink lilies and roses.</canvas>
 <header class="dedication">
 <h1>To my dearest phakpa,</h1>
-<details class="song" open>
-<summary><span aria-hidden="true">♫</span> Always · Daniel Caesar</summary>
-<div class="song-panel">
-<iframe id="always-player" title="Play Always by Daniel Caesar on SoundCloud" allow="autoplay; encrypted-media" src="https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F1485860374&amp;auto_play=true&amp;visual=false&amp;color=%23bd657d&amp;show_artwork=false&amp;show_comments=false&amp;show_playcount=false&amp;show_reposts=false&amp;show_teaser=false"></iframe>
-<a href="https://open.spotify.com/track/2LlOeW5rVcvl3QcPNPcDus" target="_blank" rel="noopener">Open in Spotify</a>
-</div>
-</details>
+<button type="button" id="open-bouquet">Open your bouquet</button>
+<button type="button" class="song-link" id="music-control" aria-label="Play Tshom by Nyendra"><span aria-hidden="true" id="music-icon">▶</span> Tshom · Nyendra</button>
+<audio id="tshom" src="tshom.m4a" preload="auto" loop></audio>
+<span class="sr" role="status" id="music-status"></span>
 </header>
 <footer><div><p id="hint">Drag to turn · Scroll to zoom</p><div class="photos" role="group" aria-label="Choose a background memory"></div></div>
 <div class="controls" role="group" aria-label="Bouquet controls">
@@ -411,8 +410,8 @@ atlasEntries.forEach(([ch,color],i)=>{
 let width,height,cx,cy,scale,cellW,cellH,cols,rows,depth,grid;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let flowerTime=0;
-// Give the player a moment to load while the bouquet turns in bud.
-let bloomStart=2.5;
+let bouquetOpen=false;
+moveFlowers(0);
 let yaw=0,pitch=.055,zoom=1,dirty=true,lastFrame=0;
 let pending=false;
 function invalidate(){dirty=true;if(!pending){pending=true;requestAnimationFrame(render)}}
@@ -434,12 +433,12 @@ function resize(){
 }
 function render(time){
   pending=false;
-  const turning=!reduceMotion&&!pointers.size&&!document.hidden;
+  const turning=bouquetOpen&&!reduceMotion&&!pointers.size&&!document.hidden;
   if(turning&&!dirty&&time-lastFrame<32){pending=true;requestAnimationFrame(render);return}
   if(turning){
     const dt=Math.max(0,Math.min(time-lastFrame,55));
     yaw+=dt*.00012;
-    if(!reduceMotion){flowerTime+=dt/1000;moveFlowers(Math.max(0,flowerTime-bloomStart))}
+    if(!reduceMotion){flowerTime+=dt/1000;moveFlowers(flowerTime)}
     dirty=true;
   }
   lastFrame=time;
@@ -524,7 +523,7 @@ new ResizeObserver(resize).observe(canvas);document.addEventListener('visibility
   function schedule(){
     clearTimeout(timer);
     const slide=slides[current];
-    if(motion.matches||document.hidden){if(isFilm(slide))slide.pause();return}
+    if(!bouquetOpen||motion.matches||document.hidden){if(isFilm(slide))slide.pause();return}
     if(isFilm(slide)){
       const ticket=request;
       slide.play().catch(()=>{
@@ -552,23 +551,51 @@ new ResizeObserver(resize).observe(canvas);document.addEventListener('visibility
       if(i===current&&!document.hidden&&!motion.matches)advance();
     });
   });
-  motion.addEventListener('change',schedule);document.addEventListener('visibilitychange',schedule);schedule();
+  motion.addEventListener('change',schedule);document.addEventListener('visibilitychange',schedule);
+  document.addEventListener('bouquetopen',schedule,{once:true});
 })();
 </script>
 <script>
-function connectSong(){
-  const widget=SC.Widget('always-player');
-  const events=SC.Widget.Events;
-  let started=false;
-  function startBloom(){
-    if(started||reduceMotion)return;
-    started=true;
-    bloomStart=flowerTime;
-    moveFlowers(0);
-    invalidate();
-  }
-  widget.bind(events.PLAY,startBloom);
-  widget.bind(events.READY,()=>widget.isPaused(paused=>{if(!paused)startBloom()}));
+function revealBouquet(){
+  if(bouquetOpen)return;
+  bouquetOpen=true;
+  document.querySelector('main').classList.remove('waiting');
+  document.getElementById('open-bouquet').hidden=true;
+  canvas.inert=false;
+  if(reduceMotion)moveFlowers(10);
+  lastFrame=performance.now();
+  invalidate();
+  document.dispatchEvent(new Event('bouquetopen'));
+  canvas.focus({preventScroll:true});
 }
-</script>
-<script async src="https://w.soundcloud.com/player/api.js" onload="connectSong()"></script></body></html>
+const song=document.getElementById('tshom');
+const musicControl=document.getElementById('music-control');
+const openButton=document.getElementById('open-bouquet');
+function updateMusicControl(){
+  document.getElementById('music-icon').textContent=song.paused?'▶':'Ⅱ';
+  musicControl.setAttribute('aria-label',(song.paused?'Play':'Pause')+' Tshom by Nyendra');
+}
+function playbackFailed(){
+  revealBouquet();
+  updateMusicControl();
+  document.getElementById('music-status').textContent='Music could not start. Use the music button to try again.';
+}
+song.addEventListener('playing',()=>{
+  revealBouquet();
+  updateMusicControl();
+  document.getElementById('music-status').textContent='';
+});
+song.addEventListener('pause',updateMusicControl);
+openButton.addEventListener('click',()=>{
+  // Call play directly from the tap so mobile browsers can grant audible playback.
+  song.play().catch(playbackFailed);
+  openButton.disabled=true;
+  openButton.textContent='Opening…';
+  // The bouquet can still open if the audio connection stalls.
+  setTimeout(revealBouquet,3000);
+},{once:true});
+musicControl.addEventListener('click',()=>{
+  if(song.paused)song.play().catch(playbackFailed);
+  else song.pause();
+});
+</script></body></html>
