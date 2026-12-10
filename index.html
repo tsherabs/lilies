@@ -51,7 +51,7 @@ canvas{position:relative}
 .song summary{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 13px;list-style:none;border:1px solid #d0a8b15e;border-radius:24px;background:#271923df;color:#fae4df;font-size:13px;cursor:pointer}
 .song summary::-webkit-details-marker{display:none}
 .song-panel{position:absolute;top:calc(100% + 5px);left:0;width:min(320px,88vw);padding:6px;background:#211820;border-radius:16px;box-shadow:0 5px 18px #160d1799}
-.song-panel iframe{display:block;width:100%;height:80px;border:0;border-radius:11px}
+.song-panel iframe{display:block;width:100%;height:116px;border:0;border-radius:11px}
 .song-panel a{display:inline-block;padding:5px 9px;color:#f7d5db;font-size:12px;text-underline-offset:3px}
 @media(max-height:490px){.dedication{top:9px}.dedication h1{font-size:43px}}
 </style></head>
@@ -70,10 +70,10 @@ canvas{position:relative}
 <canvas id="view" tabindex="0" aria-label="Interactive three-dimensional ASCII bouquet of pink stargazer lilies, roses, baby's breath and eucalyptus in a rose-colored ribbon" aria-describedby="keys">An interactive ASCII bouquet of pink lilies and roses.</canvas>
 <header class="dedication">
 <h1>To my dearest phakpa,</h1>
-<details class="song">
+<details class="song" open>
 <summary><span aria-hidden="true">♫</span> Always · Daniel Caesar</summary>
 <div class="song-panel">
-<iframe title="Always by Daniel Caesar on Spotify" loading="lazy" src="https://open.spotify.com/embed/track/2LlOeW5rVcvl3QcPNPcDus?theme=0" allow="autoplay; encrypted-media"></iframe>
+<iframe id="always-player" title="Play Always by Daniel Caesar on SoundCloud" allow="autoplay; encrypted-media" src="https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F1485860374&amp;auto_play=true&amp;visual=false&amp;color=%23bd657d&amp;show_artwork=false&amp;show_comments=false&amp;show_playcount=false&amp;show_reposts=false&amp;show_teaser=false"></iframe>
 <a href="https://open.spotify.com/track/2LlOeW5rVcvl3QcPNPcDus" target="_blank" rel="noopener">Open in Spotify</a>
 </div>
 </details>
@@ -411,6 +411,8 @@ atlasEntries.forEach(([ch,color],i)=>{
 let width,height,cx,cy,scale,cellW,cellH,cols,rows,depth,grid;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let flowerTime=0;
+// Give the player a moment to load while the bouquet turns in bud.
+let bloomStart=2.5;
 let yaw=0,pitch=.055,zoom=1,dirty=true,lastFrame=0;
 let pending=false;
 function invalidate(){dirty=true;if(!pending){pending=true;requestAnimationFrame(render)}}
@@ -437,7 +439,7 @@ function render(time){
   if(turning){
     const dt=Math.max(0,Math.min(time-lastFrame,55));
     yaw+=dt*.00012;
-    if(!reduceMotion){flowerTime+=dt/1000;moveFlowers(flowerTime)}
+    if(!reduceMotion){flowerTime+=dt/1000;moveFlowers(Math.max(0,flowerTime-bloomStart))}
     dirty=true;
   }
   lastFrame=time;
@@ -552,4 +554,21 @@ new ResizeObserver(resize).observe(canvas);document.addEventListener('visibility
   });
   motion.addEventListener('change',schedule);document.addEventListener('visibilitychange',schedule);schedule();
 })();
-</script></body></html>
+</script>
+<script>
+function connectSong(){
+  const widget=SC.Widget('always-player');
+  const events=SC.Widget.Events;
+  let started=false;
+  function startBloom(){
+    if(started||reduceMotion)return;
+    started=true;
+    bloomStart=flowerTime;
+    moveFlowers(0);
+    invalidate();
+  }
+  widget.bind(events.PLAY,startBloom);
+  widget.bind(events.READY,()=>widget.isPaused(paused=>{if(!paused)startBloom()}));
+}
+</script>
+<script async src="https://w.soundcloud.com/player/api.js" onload="connectSong()"></script></body></html>
