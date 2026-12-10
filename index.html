@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#100d12">
 <meta name="description" content="Turn a hand-tied bouquet of pink stargazer lilies and garden roses, sculpted entirely from ASCII characters.">
 <title>An ASCII bouquet</title>
+<link rel="preload" as="fetch" crossorigin href="tshom.m4a?v=2" fetchpriority="high">
 <link rel="preload" href="Tangerine-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <style>
 @font-face{font-family:Tangerine;src:url("Tangerine-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
@@ -60,21 +61,21 @@ main.waiting footer{visibility:hidden}
 <body><main class="waiting">
 <div class="memories" aria-hidden="true">
 <img class="memory show" src="memory-01.webp" alt="" style="--focus:52%;--mobile-focus:56%" decoding="async">
-<video class="memory" src="film-01.mp4" poster="film-01.webp" muted playsinline preload="none" style="--focus:53%;--mobile-focus:53%"></video>
-<img class="memory" src="memory-03.webp" alt="" style="--focus:50%;--mobile-focus:45%" decoding="async">
-<video class="memory" src="film-03.mp4" poster="film-03.webp" muted playsinline preload="none" style="--focus:50%;--mobile-focus:50%"></video>
-<img class="memory" src="memory-05.webp" alt="" style="--focus:46%;--mobile-focus:38%" decoding="async">
-<img class="memory" src="memory-08.webp" alt="" style="--focus:57%;--mobile-focus:55%" decoding="async">
-<video class="memory" src="film-02.mp4" poster="film-02.webp" muted playsinline preload="none" style="--focus:54%;--mobile-focus:54%"></video>
-<img class="memory" src="memory-06.webp" alt="" style="--focus:56%;--mobile-focus:59%" decoding="async">
-<video class="memory" src="film-04.mp4" poster="film-04.webp" muted playsinline preload="none" style="--focus:48%;--mobile-focus:48%"></video>
+<video class="memory" data-src="film-01.mp4?v=2" data-poster="film-01.webp" muted playsinline preload="none" style="--focus:53%;--mobile-focus:53%"></video>
+<img class="memory" data-src="memory-03.webp" alt="" style="--focus:50%;--mobile-focus:45%" decoding="async">
+<video class="memory" data-src="film-03.mp4?v=2" data-poster="film-03.webp" muted playsinline preload="none" style="--focus:50%;--mobile-focus:50%"></video>
+<img class="memory" data-src="memory-05.webp" alt="" style="--focus:46%;--mobile-focus:38%" decoding="async">
+<img class="memory" data-src="memory-08.webp" alt="" style="--focus:57%;--mobile-focus:55%" decoding="async">
+<video class="memory" data-src="film-02.mp4?v=2" data-poster="film-02.webp" muted playsinline preload="none" style="--focus:54%;--mobile-focus:54%"></video>
+<img class="memory" data-src="memory-06.webp" alt="" style="--focus:56%;--mobile-focus:59%" decoding="async">
+<video class="memory" data-src="film-04.mp4?v=2" data-poster="film-04.webp" muted playsinline preload="none" style="--focus:48%;--mobile-focus:48%"></video>
 </div>
 <canvas inert id="view" tabindex="0" aria-label="Interactive three-dimensional ASCII bouquet of pink stargazer lilies, roses, baby's breath and eucalyptus in a rose-colored ribbon" aria-describedby="keys">An interactive ASCII bouquet of pink lilies and roses.</canvas>
 <header class="dedication">
 <h1>To my dearest phakpa,</h1>
 <button type="button" id="open-bouquet">Open your bouquet</button>
 <button type="button" class="song-link" id="music-control" aria-label="Play Tshom by Nyendra"><span aria-hidden="true" id="music-icon">▶</span> Tshom · Nyendra</button>
-<audio id="tshom" src="tshom.m4a" preload="auto" loop></audio>
+
 <span class="sr" role="status" id="music-status"></span>
 </header>
 <footer><div><p id="hint">Drag to turn · Scroll to zoom</p><div class="photos" role="group" aria-label="Choose a background memory"></div></div>
@@ -407,6 +408,7 @@ atlasEntries.forEach(([ch,color],i)=>{
   pen.fillText(ch,x+tileW*.5,y+tileH*.52);
   pen.strokeStyle=color;pen.lineWidth=.85;pen.strokeText(ch,x+tileW*.5,y+tileH*.52);
 });
+const sampleStep=matchMedia("(pointer:coarse)").matches?2:1;
 let width,height,cx,cy,scale,cellW,cellH,cols,rows,depth,grid;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let flowerTime=0;
@@ -434,7 +436,7 @@ function resize(){
 function render(time){
   pending=false;
   const turning=bouquetOpen&&!reduceMotion&&!pointers.size&&!document.hidden;
-  if(turning&&!dirty&&time-lastFrame<32){pending=true;requestAnimationFrame(render);return}
+  if(turning&&!dirty&&time-lastFrame<(sampleStep===2?40:32)){pending=true;requestAnimationFrame(render);return}
   if(turning){
     const dt=Math.max(0,Math.min(time-lastFrame,55));
     yaw+=dt*.00012;
@@ -453,7 +455,7 @@ function render(time){
     const band=63+73*sin(flowerTime*.46-.9);
     for(let lane=0;lane<sheen.length;lane++)sheen[lane]=Math.round(3*Math.exp(-((lane-band)**2)/94));
   }
-  for(let i=0,j=0;i<xyz.length;i+=3,j++){
+  for(let i=0,j=0;i<xyz.length;i+=3*sampleStep,j+=sampleStep){
     const id=flowerId[j],fold=bloom[id],sway=swayWeight[j];
     const x=xyz[i]+fold*petalDelta[i]+sway*driftX[id];
     const y=xyz[i+1]+fold*petalDelta[i+1];
@@ -512,6 +514,28 @@ new ResizeObserver(resize).observe(canvas);document.addEventListener('visibility
   const nav=document.querySelector('.photos'),motion=matchMedia('(prefers-reduced-motion: reduce)');
   let current=0,timer,request=0;
   const isFilm=slide=>slide.tagName==='VIDEO';
+  const prepared=new WeakMap();
+  function prepare(slide){
+    if(prepared.has(slide))return prepared.get(slide);
+    let ready;
+    if(isFilm(slide)){
+      slide.poster=slide.dataset.poster;
+      ready=fetch(slide.dataset.src).then(response=>{
+        if(!response.ok)throw new Error('Video unavailable');
+        return response.blob();
+      }).then(blob=>{
+        // All four clips together are about 2 MB. Reuse them on later passes.
+        slide.src=URL.createObjectURL(blob);
+        slide.preload='auto';
+        slide.load();
+      }).catch(()=>{slide.src=slide.dataset.src});
+    }else{
+      if(!slide.src)slide.src=slide.dataset.src;
+      ready=slide.decode().catch(()=>{});
+    }
+    prepared.set(slide,ready);
+    return ready;
+  }
   const buttons=slides.map((slide,i)=>{
     const button=document.createElement('button');
     button.type='button';
@@ -524,6 +548,7 @@ new ResizeObserver(resize).observe(canvas);document.addEventListener('visibility
     clearTimeout(timer);
     const slide=slides[current];
     if(!bouquetOpen||motion.matches||document.hidden){if(isFilm(slide))slide.pause();return}
+    prepare(slides[(current+1)%slides.length]);
     if(isFilm(slide)){
       const ticket=request;
       slide.play().catch(()=>{
@@ -536,14 +561,12 @@ new ResizeObserver(resize).observe(canvas);document.addEventListener('visibility
   async function show(next){
     clearTimeout(timer);
     const ticket=++request,slide=slides[next],old=slides[current];
-    if(!isFilm(slide)){
-      try{await slide.decode()}catch{if(ticket===request)schedule();return}
-    }
+    await prepare(slide);
     if(ticket!==request)return;
     if(isFilm(old))old.pause();
     old.classList.remove('show');buttons[current].setAttribute('aria-current','false');
     current=next;slide.classList.add('show');buttons[next].setAttribute('aria-current','true');
-    if(isFilm(slide)&&slide.readyState>0)slide.currentTime=0;
+    if(isFilm(slide)&&slide.currentTime>0)slide.currentTime=0;
     schedule();
   }
   slides.forEach((slide,i)=>{
@@ -568,34 +591,61 @@ function revealBouquet(){
   document.dispatchEvent(new Event('bouquetopen'));
   canvas.focus({preventScroll:true});
 }
-const song=document.getElementById('tshom');
 const musicControl=document.getElementById('music-control');
 const openButton=document.getElementById('open-bouquet');
+const musicStatus=document.getElementById('music-status');
+let context,recording,source,mutedByListener=false;
+function loadSong(){
+  return fetch('tshom.m4a?v=2').then(response=>{
+    if(!response.ok)throw new Error('Song unavailable');
+    return response.arrayBuffer();
+  });
+}
 function updateMusicControl(){
-  document.getElementById('music-icon').textContent=song.paused?'▶':'Ⅱ';
-  musicControl.setAttribute('aria-label',(song.paused?'Play':'Pause')+' Tshom by Nyendra');
+  const playing=source&&context.state==='running'&&!mutedByListener;
+  document.getElementById('music-icon').textContent=playing?'Ⅱ':'▶';
+  musicControl.setAttribute('aria-label',(playing?'Pause':'Play')+' Tshom by Nyendra');
 }
-function playbackFailed(){
+async function playMusic(){
+  try{
+    if(!context){
+      context=new AudioContext({latencyHint:'playback'});
+      context.onstatechange=updateMusicControl;
+    }
+    // Unlock sound during the tap, before waiting for a download or decode.
+    const resumed=context.resume();
+    if(!recording)recording=loadSong().then(bytes=>context.decodeAudioData(bytes));
+    const [,buffer]=await Promise.all([resumed,recording]);
+    if(!source){
+      source=context.createBufferSource();
+      source.buffer=buffer;
+      source.loop=true;
+      source.connect(context.destination);
+      source.start();
+    }
+    mutedByListener=false;
+    musicStatus.textContent='';
+  }catch{
+    if(!source)recording=null;
+    musicStatus.textContent='Music could not start. Tap the music button to try again.';
+  }
   revealBouquet();
   updateMusicControl();
-  document.getElementById('music-status').textContent='Music could not start. Use the music button to try again.';
 }
-song.addEventListener('playing',()=>{
-  revealBouquet();
-  updateMusicControl();
-  document.getElementById('music-status').textContent='';
-});
-song.addEventListener('pause',updateMusicControl);
 openButton.addEventListener('click',()=>{
-  // Call play directly from the tap so mobile browsers can grant audible playback.
-  song.play().catch(playbackFailed);
   openButton.disabled=true;
   openButton.textContent='Opening…';
-  // The bouquet can still open if the audio connection stalls.
-  setTimeout(revealBouquet,3000);
+  playMusic();
 },{once:true});
 musicControl.addEventListener('click',()=>{
-  if(song.paused)song.play().catch(playbackFailed);
-  else song.pause();
+  if(source&&context.state==='running'&&!mutedByListener){
+    mutedByListener=true;
+    context.suspend().then(updateMusicControl);
+  }else playMusic();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&source&&!mutedByListener&&context.state!=='running'){
+    context.resume().catch(updateMusicControl);
+  }
 });
 </script></body></html>
