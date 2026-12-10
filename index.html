@@ -19,7 +19,6 @@ p{margin:0;color:#d2b9c3;font-size:14px}
 .controls{display:flex;align-items:center;gap:3px;border:1px solid #59434e;border-radius:25px;padding:2px;background:#1e161dec;pointer-events:auto}
 button{font:17px system-ui;color:#f6e9ef;background:transparent;border:none;border-radius:24px;cursor:pointer;min-width:44px;min-height:44px}
 button:hover{background:#49303e}button[aria-pressed=true]{background:#553746}
-#spin{font-size:14px;padding:0 14px}
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 @media(max-width:600px){footer{inset:auto 0 max(14px,env(safe-area-inset-bottom));flex-direction:column;align-items:center;text-align:center;gap:12px}}
 @media(max-height:490px) and (orientation:landscape){footer{inset:auto 14px 10px;flex-direction:row;text-align:left}p{font-size:12px}}
@@ -27,7 +26,7 @@ button:hover{background:#49303e}button[aria-pressed=true]{background:#553746}
 /* Let the photograph carry the left side while its shadows blend into the bouquet. */
 .memories{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .memory{position:absolute;left:0;top:0;width:72%;height:100%;object-fit:cover;
-  opacity:0;transition:opacity 2.2s ease;filter:brightness(1.13) contrast(.98);object-position:50% var(--focus,50%);
+  opacity:0;transition:opacity .9s ease;filter:brightness(1.13) contrast(.98);object-position:50% var(--focus,50%);
   mask-image:linear-gradient(90deg,#000 0%,#000 47%,rgba(0,0,0,.86) 65%,transparent 100%)}
 .memory.show{opacity:1}
 .memories::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(13,10,16,.80),transparent 22%,transparent 88%,rgba(14,11,16,.13))}
@@ -47,22 +46,19 @@ canvas{position:relative}
 <body><main>
 <div class="memories" aria-hidden="true">
 <img class="memory show" src="memory-01.webp" alt="" style="--focus:52%;--mobile-focus:56%" decoding="async">
-<img class="memory" src="memory-02.webp" alt="" style="--focus:52%;--mobile-focus:46%" decoding="async">
 <video class="memory" src="film-01.mp4" poster="film-01.webp" muted playsinline preload="none" style="--focus:53%;--mobile-focus:53%"></video>
 <img class="memory" src="memory-03.webp" alt="" style="--focus:50%;--mobile-focus:45%" decoding="async">
-<img class="memory" src="memory-04.webp" alt="" style="--focus:49%;--mobile-focus:44%" decoding="async">
 <video class="memory" src="film-03.mp4" poster="film-03.webp" muted playsinline preload="none" style="--focus:50%;--mobile-focus:50%"></video>
 <img class="memory" src="memory-05.webp" alt="" style="--focus:46%;--mobile-focus:38%" decoding="async">
 <img class="memory" src="memory-08.webp" alt="" style="--focus:57%;--mobile-focus:55%" decoding="async">
 <video class="memory" src="film-02.mp4" poster="film-02.webp" muted playsinline preload="none" style="--focus:54%;--mobile-focus:54%"></video>
 <img class="memory" src="memory-06.webp" alt="" style="--focus:56%;--mobile-focus:59%" decoding="async">
 <video class="memory" src="film-04.mp4" poster="film-04.webp" muted playsinline preload="none" style="--focus:48%;--mobile-focus:48%"></video>
-<img class="memory" src="memory-07.webp" alt="" style="--focus:54%;--mobile-focus:53%" decoding="async">
 </div>
 <canvas id="view" tabindex="0" aria-label="Interactive three-dimensional ASCII bouquet of pink stargazer lilies, roses, baby's breath and eucalyptus in a rose-colored ribbon" aria-describedby="keys">An interactive ASCII bouquet of pink lilies and roses.</canvas>
 <footer><div><p id="hint">Drag to turn · Scroll to zoom</p><div class="photos" role="group" aria-label="Choose a background memory"></div></div>
 <div class="controls" role="group" aria-label="Bouquet controls">
-<button id="out" title="Zoom out" aria-label="Zoom out">−</button><button id="in" title="Zoom in" aria-label="Zoom in">+</button><button id="spin">Pause rotation</button><button id="reset" title="Reset view" aria-label="Reset view">↺</button>
+<button id="out" title="Zoom out" aria-label="Zoom out">−</button><button id="in" title="Zoom in" aria-label="Zoom in">+</button><button id="reset" title="Reset view" aria-label="Reset view">↺</button>
 </div></footer><span id="keys" class="sr">Use the arrow keys to turn, plus and minus to zoom, and Home to reset.</span>
 <noscript>This bouquet needs JavaScript to turn and zoom.</noscript></main>
 <script>
@@ -298,10 +294,13 @@ flowers.forEach(({start,petals,end,center,axis,size,kind},f)=>{
   }
 });
 const bloom=new Float32Array(flowers.length+1),driftX=bloom.slice(),driftZ=bloom.slice();
+const afterglow=new Float32Array(flowers.length).fill(1);
 function moveFlowers(seconds){
   flowers.forEach((_,f)=>{
     const phase=f*2.39996,id=f+1;
     const t=clamp((seconds-(f%4)*.43)/5.8,0,1),open=t*t*(3-2*t);
+    const lit=clamp((seconds-(f%4)*.43-5.8)/1.6,0,1);
+    afterglow[f]=lit*lit*(3-2*lit);
     bloom[id]=1-open+.035*open*(1-cos(seconds*.51+phase));
     driftX[id]=.024*sin(seconds*.76+phase)*open;
     driftZ[id]=.016*sin(seconds*.64+phase*.7)*open;
@@ -349,6 +348,33 @@ function drawPollen(front,c,s,cp,sp){
   }
   ctx.restore();
 }
+// Paint the halo behind the glyphs so the individual petal edges stay sharp.
+function makeHalo(rgb){
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=128;
+  const brush=tile.getContext('2d'),light=brush.createRadialGradient(64,64,0,64,64,64);
+  for(const [stop,alpha] of [[0,.36],[.42,.27],[.72,.11],[1,0]]){
+    light.addColorStop(stop,'rgba('+rgb+','+alpha+')');
+  }
+  brush.fillStyle=light;brush.fillRect(0,0,128,128);
+  return tile;
+}
+const halos={lily:makeHalo('255,124,179'),rose:makeHalo('255,153,173'),ivory:makeHalo('255,217,177')};
+function drawFlowerGlow(c,s,cp,sp){
+  ctx.save();
+  ctx.globalCompositeOperation='screen';
+  flowers.forEach(({center,axis,kind,size},f)=>{
+    if(!afterglow[f])return;
+    const x=center[0]+driftX[f+1]+axis[0]*size*.18;
+    const y=center[1]+axis[1]*size*.18,z=center[2]+driftZ[f+1]+axis[2]*size*.18;
+    const forward=z*c-x*s,depth=forward*cp+y*sp;
+    const perspective=scale*zoom*10/(10-depth),r=size*perspective*1.28;
+    const px=cx+(x*c+z*s)*perspective,py=cy-(y*cp-forward*sp)*perspective;
+    ctx.globalAlpha=afterglow[f]*clamp(.59+depth*.21,.33,.96);
+    ctx.drawImage(halos[kind],px-r,py-r,2*r,2*r);
+  });
+  ctx.restore();
+}
 const sprite=document.createElement('canvas'),tileW=16,tileH=24,atlasCols=128;
 sprite.width=tileW*atlasCols;sprite.height=tileH*Math.ceil(atlasEntries.length/atlasCols);
 const pen=sprite.getContext('2d');pen.font='bold 23px monospace';pen.textAlign='center';pen.textBaseline='middle';
@@ -363,7 +389,7 @@ atlasEntries.forEach(([ch,color],i)=>{
 let width,height,cx,cy,scale,cellW,cellH,cols,rows,depth,grid;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let flowerTime=0;
-let yaw=0,pitch=.055,zoom=1,spin=!reduceMotion,dirty=true,lastFrame=0;
+let yaw=0,pitch=.055,zoom=1,dirty=true,lastFrame=0;
 let pending=false;
 function invalidate(){dirty=true;if(!pending){pending=true;requestAnimationFrame(render)}}
 function resize(){
@@ -384,7 +410,7 @@ function resize(){
 }
 function render(time){
   pending=false;
-  const turning=spin&&!pointers.size&&!document.hidden;
+  const turning=!reduceMotion&&!pointers.size&&!document.hidden;
   if(turning&&!dirty&&time-lastFrame<32){pending=true;requestAnimationFrame(render);return}
   if(turning){
     const dt=Math.max(0,Math.min(time-lastFrame,55));
@@ -398,6 +424,7 @@ function render(time){
   ctx.clearRect(0,0,width,height);
   depth.fill(-Infinity);grid.fill(-1);
   const c=cos(yaw),s=sin(yaw),cp=cos(pitch),sp=sin(pitch);
+  drawFlowerGlow(c,s,cp,sp);
   if(!reduceMotion){
     drawPollen(false,c,s,cp,sp);
     const band=63+73*sin(flowerTime*.46-.9);
@@ -426,14 +453,8 @@ function render(time){
   if(!reduceMotion)drawPollen(true,c,s,cp,sp);
   if(turning){pending=true;requestAnimationFrame(render)}
 }
-function setRotation(enabled){
-  spin=enabled;
-  document.getElementById('spin').textContent=spin?'Pause rotation':'Resume rotation';
-  lastFrame=performance.now();invalidate();
-}
 function magnify(factor){zoom=clamp(zoom*factor,.55,2.5);invalidate()}
 function reset(){yaw=0;pitch=.055;zoom=1;invalidate()}
-document.getElementById('spin').onclick=()=>setRotation(!spin);
 document.getElementById('in').onclick=()=>magnify(1.18);
 document.getElementById('out').onclick=()=>magnify(1/1.18);
 document.getElementById('reset').onclick=reset;
@@ -460,7 +481,7 @@ canvas.addEventListener('keydown',e=>{
   }e.preventDefault();invalidate();
 });
 if(matchMedia('(pointer:coarse)').matches)document.getElementById('hint').textContent='Drag to turn · Pinch to zoom';
-new ResizeObserver(resize).observe(canvas);document.addEventListener('visibilitychange',()=>{lastFrame=performance.now();invalidate()});setRotation(spin);resize();
+new ResizeObserver(resize).observe(canvas);document.addEventListener('visibilitychange',()=>{lastFrame=performance.now();invalidate()});resize();
 </script>
 <script>
 (() => {
@@ -481,9 +502,13 @@ new ResizeObserver(resize).observe(canvas);document.addEventListener('visibility
     const slide=slides[current];
     if(motion.matches||document.hidden){if(isFilm(slide))slide.pause();return}
     if(isFilm(slide)){
-      slide.play().catch(()=>{}); // The poster remains available if autoplay is blocked.
-      timer=setTimeout(advance,Math.max(12000,((slide.duration||0)-slide.currentTime+4)*1000));
-    }else timer=setTimeout(advance,8500);
+      const ticket=request;
+      slide.play().catch(()=>{
+        if(ticket===request&&slide===slides[current]&&!document.hidden&&!motion.matches){
+          timer=setTimeout(advance,4000);
+        }
+      });
+    }else timer=setTimeout(advance,4000);
   }
   async function show(next){
     clearTimeout(timer);
