@@ -6,7 +6,9 @@
 <meta name="theme-color" content="#100d12">
 <meta name="description" content="Turn a hand-tied bouquet of pink stargazer lilies and garden roses, sculpted entirely from ASCII characters.">
 <title>An ASCII bouquet</title>
+<link rel="preload" href="Tangerine-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <style>
+@font-face{font-family:Tangerine;src:url("Tangerine-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#100d12;color:#fbeced}
 body{font-family:system-ui,sans-serif}
@@ -42,6 +44,16 @@ canvas{position:relative}
 }
 @media(max-width:600px){.photos{margin:2px auto 0}.photos button{min-height:19px}footer{gap:7px}}
 @media(prefers-reduced-motion:reduce){.memory{transition:none}}
+.dedication{position:absolute;top:max(18px,4vh,env(safe-area-inset-top));left:max(20px,4vw);pointer-events:none}
+.dedication::before{content:"";position:absolute;z-index:0;inset:-50% -17% -52% -40%;background:radial-gradient(ellipse,rgba(35,14,27,.62),transparent 70%);pointer-events:none}
+.dedication h1{position:relative;margin:0;color:#fff0e9;font:700 clamp(43px,6vw,84px)/1.06 Tangerine,"Snell Roundhand",cursive;text-shadow:0 2px 5px #41202b,0 0 18px #602c47}
+.song{position:relative;width:max-content;margin-top:5px;pointer-events:auto}
+.song summary{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 13px;list-style:none;border:1px solid #d0a8b15e;border-radius:24px;background:#271923df;color:#fae4df;font-size:13px;cursor:pointer}
+.song summary::-webkit-details-marker{display:none}
+.song-panel{position:absolute;top:calc(100% + 5px);left:0;width:min(320px,88vw);padding:6px;background:#211820;border-radius:16px;box-shadow:0 5px 18px #160d1799}
+.song-panel iframe{display:block;width:100%;height:80px;border:0;border-radius:11px}
+.song-panel a{display:inline-block;padding:5px 9px;color:#f7d5db;font-size:12px;text-underline-offset:3px}
+@media(max-height:490px){.dedication{top:9px}.dedication h1{font-size:43px}}
 </style></head>
 <body><main>
 <div class="memories" aria-hidden="true">
@@ -56,6 +68,16 @@ canvas{position:relative}
 <video class="memory" src="film-04.mp4" poster="film-04.webp" muted playsinline preload="none" style="--focus:48%;--mobile-focus:48%"></video>
 </div>
 <canvas id="view" tabindex="0" aria-label="Interactive three-dimensional ASCII bouquet of pink stargazer lilies, roses, baby's breath and eucalyptus in a rose-colored ribbon" aria-describedby="keys">An interactive ASCII bouquet of pink lilies and roses.</canvas>
+<header class="dedication">
+<h1>To my dearest phakpa,</h1>
+<details class="song">
+<summary><span aria-hidden="true">♫</span> Always · Daniel Caesar</summary>
+<div class="song-panel">
+<iframe title="Always by Daniel Caesar on Spotify" loading="lazy" src="https://open.spotify.com/embed/track/2LlOeW5rVcvl3QcPNPcDus?theme=0" allow="autoplay; encrypted-media"></iframe>
+<a href="https://open.spotify.com/track/2LlOeW5rVcvl3QcPNPcDus" target="_blank" rel="noopener">Open in Spotify</a>
+</div>
+</details>
+</header>
 <footer><div><p id="hint">Drag to turn · Scroll to zoom</p><div class="photos" role="group" aria-label="Choose a background memory"></div></div>
 <div class="controls" role="group" aria-label="Bouquet controls">
 <button id="out" title="Zoom out" aria-label="Zoom out">−</button><button id="in" title="Zoom in" aria-label="Zoom in">+</button><button id="reset" title="Reset view" aria-label="Reset view">↺</button>
