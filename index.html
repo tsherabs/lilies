@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#100d12">
 <meta name="description" content="Turn a hand-tied bouquet of pink stargazer lilies and garden roses, sculpted entirely from ASCII characters.">
-<title>Stargazer · An ASCII bouquet</title>
+<title>An ASCII bouquet</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#100d12;color:#fbeced}
@@ -15,23 +15,22 @@ canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none;outlin
 canvas:active{cursor:grabbing}
 :focus-visible{outline:2px solid #ffb8d2}
 footer{position:absolute;inset:auto max(22px,4vw) max(18px,3.5vh);display:flex;align-items:flex-end;justify-content:space-between;gap:16px;pointer-events:none}
-h1{font:italic 400 clamp(36px,5vw,76px)/1 Georgia,serif;letter-spacing:-.065em;margin:0 0 .15em}
 p{margin:0;color:#d2b9c3;font-size:14px}
 .controls{display:flex;align-items:center;gap:3px;border:1px solid #59434e;border-radius:25px;padding:2px;background:#1e161dec;pointer-events:auto}
 button{font:17px system-ui;color:#f6e9ef;background:transparent;border:none;border-radius:24px;cursor:pointer;min-width:44px;min-height:44px}
 button:hover{background:#49303e}button[aria-pressed=true]{background:#553746}
 #spin{font-size:14px;padding:0 14px}
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-@media(max-width:600px){footer{inset:auto 0 max(14px,env(safe-area-inset-bottom));flex-direction:column;align-items:center;text-align:center;gap:12px} h1{font-size:38px}}
-@media(max-height:490px) and (orientation:landscape){footer{inset:auto 14px 10px;flex-direction:row;text-align:left}h1{font-size:28px}p{font-size:12px}}
+@media(max-width:600px){footer{inset:auto 0 max(14px,env(safe-area-inset-bottom));flex-direction:column;align-items:center;text-align:center;gap:12px}}
+@media(max-height:490px) and (orientation:landscape){footer{inset:auto 14px 10px;flex-direction:row;text-align:left}p{font-size:12px}}
 
 /* Let the photograph carry the left side while its shadows blend into the bouquet. */
 .memories{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .memory{position:absolute;left:0;top:0;width:72%;height:100%;object-fit:cover;
-  opacity:0;transition:opacity 2.2s ease;filter:brightness(.81);object-position:50% var(--focus,50%);
+  opacity:0;transition:opacity 2.2s ease;filter:brightness(1.13) contrast(.98);object-position:50% var(--focus,50%);
   mask-image:linear-gradient(90deg,#000 0%,#000 47%,rgba(0,0,0,.86) 65%,transparent 100%)}
 .memory.show{opacity:1}
-.memories::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(13,10,16,.88),transparent 26%,transparent 85%,rgba(14,11,16,.22))}
+.memories::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(13,10,16,.80),transparent 22%,transparent 88%,rgba(14,11,16,.13))}
 canvas{position:relative}
 .photos{display:flex;align-items:center;gap:1px;margin-top:7px;pointer-events:auto;width:max-content}
 .photos button{position:relative;min-width:22px;min-height:24px;background:none;border-radius:4px;padding:0}
@@ -46,9 +45,22 @@ canvas{position:relative}
 @media(prefers-reduced-motion:reduce){.memory{transition:none}}
 </style></head>
 <body><main>
-<div class="memories" aria-hidden="true"><img class="memory show" src="memory-01.webp" alt="" style="--focus:52%;--mobile-focus:56%" decoding="async"><img class="memory" src="memory-02.webp" alt="" style="--focus:52%;--mobile-focus:46%" decoding="async"><img class="memory" src="memory-03.webp" alt="" style="--focus:50%;--mobile-focus:45%" decoding="async"><img class="memory" src="memory-04.webp" alt="" style="--focus:49%;--mobile-focus:44%" decoding="async"><img class="memory" src="memory-05.webp" alt="" style="--focus:46%;--mobile-focus:38%" decoding="async"><img class="memory" src="memory-06.webp" alt="" style="--focus:56%;--mobile-focus:59%" decoding="async"><img class="memory" src="memory-07.webp" alt="" style="--focus:54%;--mobile-focus:53%" decoding="async"></div>
+<div class="memories" aria-hidden="true">
+<img class="memory show" src="memory-01.webp" alt="" style="--focus:52%;--mobile-focus:56%" decoding="async">
+<img class="memory" src="memory-02.webp" alt="" style="--focus:52%;--mobile-focus:46%" decoding="async">
+<video class="memory" src="film-01.mp4" poster="film-01.webp" muted playsinline preload="none" style="--focus:53%;--mobile-focus:53%"></video>
+<img class="memory" src="memory-03.webp" alt="" style="--focus:50%;--mobile-focus:45%" decoding="async">
+<img class="memory" src="memory-04.webp" alt="" style="--focus:49%;--mobile-focus:44%" decoding="async">
+<video class="memory" src="film-03.mp4" poster="film-03.webp" muted playsinline preload="none" style="--focus:50%;--mobile-focus:50%"></video>
+<img class="memory" src="memory-05.webp" alt="" style="--focus:46%;--mobile-focus:38%" decoding="async">
+<img class="memory" src="memory-08.webp" alt="" style="--focus:57%;--mobile-focus:55%" decoding="async">
+<video class="memory" src="film-02.mp4" poster="film-02.webp" muted playsinline preload="none" style="--focus:54%;--mobile-focus:54%"></video>
+<img class="memory" src="memory-06.webp" alt="" style="--focus:56%;--mobile-focus:59%" decoding="async">
+<video class="memory" src="film-04.mp4" poster="film-04.webp" muted playsinline preload="none" style="--focus:48%;--mobile-focus:48%"></video>
+<img class="memory" src="memory-07.webp" alt="" style="--focus:54%;--mobile-focus:53%" decoding="async">
+</div>
 <canvas id="view" tabindex="0" aria-label="Interactive three-dimensional ASCII bouquet of pink stargazer lilies, roses, baby's breath and eucalyptus in a rose-colored ribbon" aria-describedby="keys">An interactive ASCII bouquet of pink lilies and roses.</canvas>
-<footer><div><h1>Stargazer</h1><p id="hint">Drag to turn · Scroll to zoom</p><div class="photos" role="group" aria-label="Choose a background photo"></div></div>
+<footer><div><p id="hint">Drag to turn · Scroll to zoom</p><div class="photos" role="group" aria-label="Choose a background memory"></div></div>
 <div class="controls" role="group" aria-label="Bouquet controls">
 <button id="out" title="Zoom out" aria-label="Zoom out">−</button><button id="in" title="Zoom in" aria-label="Zoom in">+</button><button id="spin">Pause rotation</button><button id="reset" title="Reset view" aria-label="Reset view">↺</button>
 </div></footer><span id="keys" class="sr">Use the arrow keys to turn, plus and minus to zoom, and Home to reset.</span>
@@ -455,24 +467,42 @@ new ResizeObserver(resize).observe(canvas);document.addEventListener('visibility
   const slides=Array.from(document.querySelectorAll('.memory'));
   const nav=document.querySelector('.photos'),motion=matchMedia('(prefers-reduced-motion: reduce)');
   let current=0,timer,request=0;
-  const buttons=slides.map((_,i)=>{
+  const isFilm=slide=>slide.tagName==='VIDEO';
+  const buttons=slides.map((slide,i)=>{
     const button=document.createElement('button');
-    button.type='button';button.setAttribute('aria-label','Show photo '+(i+1)+' of '+slides.length);
+    button.type='button';
+    button.setAttribute('aria-label','Show '+(isFilm(slide)?'video ':'photo ')+(i+1)+' of '+slides.length);
     button.setAttribute('aria-current',String(i===0));button.onclick=()=>show(i);nav.append(button);
     return button;
   });
+  const advance=()=>show((current+1)%slides.length);
   function schedule(){
     clearTimeout(timer);
-    if(!motion.matches&&!document.hidden)timer=setTimeout(()=>show((current+1)%slides.length),8500);
+    const slide=slides[current];
+    if(motion.matches||document.hidden){if(isFilm(slide))slide.pause();return}
+    if(isFilm(slide)){
+      slide.play().catch(()=>{}); // The poster remains available if autoplay is blocked.
+      timer=setTimeout(advance,Math.max(12000,((slide.duration||0)-slide.currentTime+4)*1000));
+    }else timer=setTimeout(advance,8500);
   }
   async function show(next){
     clearTimeout(timer);
-    const ticket=++request;
-    try{await slides[next].decode()}catch{if(ticket===request)schedule();return}
+    const ticket=++request,slide=slides[next],old=slides[current];
+    if(!isFilm(slide)){
+      try{await slide.decode()}catch{if(ticket===request)schedule();return}
+    }
     if(ticket!==request)return;
-    slides[current].classList.remove('show');buttons[current].setAttribute('aria-current','false');
-    current=next;slides[next].classList.add('show');buttons[next].setAttribute('aria-current','true');schedule();
+    if(isFilm(old))old.pause();
+    old.classList.remove('show');buttons[current].setAttribute('aria-current','false');
+    current=next;slide.classList.add('show');buttons[next].setAttribute('aria-current','true');
+    if(isFilm(slide)&&slide.readyState>0)slide.currentTime=0;
+    schedule();
   }
+  slides.forEach((slide,i)=>{
+    if(isFilm(slide))slide.addEventListener('ended',()=>{
+      if(i===current&&!document.hidden&&!motion.matches)advance();
+    });
+  });
   motion.addEventListener('change',schedule);document.addEventListener('visibilitychange',schedule);schedule();
 })();
 </script></body></html>
